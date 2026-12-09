@@ -1,0 +1,42 @@
+# Dev override: hot reload via `docker compose watch`.
+# Usage: make dev  (or: docker compose -f docker-compose.yml -f docker-compose.dev.yml watch)
+services:
+  service:
+    build:
+      target: dev
+    environment:
+      Seed__SamplePqrs: "500"   # sample data for the list/filter views
+    develop:
+      watch:
+        - action: sync
+          path: ../service
+          target: /src
+          ignore:
+            - "**/bin/"
+            - "**/obj/"
+        - action: rebuild
+          path: ../service/Autofinanciera.Service/Autofinanciera.Service.csproj
+        - action: rebuild
+          path: ../service/Autofinanciera.Service.Tests/Autofinanciera.Service.Tests.csproj
+
+  client:
+    build:
+      target: dev
+    ports: !override
+      - "4200:4200"
+    develop:
+      watch:
+        - action: sync
+          path: ../client
+          target: /app
+          ignore:
+            - node_modules/
+            - dist/
+            - .angular/
+        - action: rebuild
+          path: ../client/package.json
+        - action: rebuild
+          path: ../client/package-lock.json
+        - action: sync+restart
+          path: ../client/angular.json
+          target: /app/angular.json

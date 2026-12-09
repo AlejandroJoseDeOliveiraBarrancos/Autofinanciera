@@ -1,0 +1,18 @@
+name: autofinanciera
+
+services:
+  service:
+    build:
+      context: ../service
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "8080:8080"
+
+  client:
+    build:
+      context: ../client
+    depends_on:
+      - service
+    ports:
+      - "4200:80"
