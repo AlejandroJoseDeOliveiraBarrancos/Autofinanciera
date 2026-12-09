@@ -102,3 +102,37 @@ export function apiErrorMessage(err: any): string {
   if (body?.errors) return Object.values(body.errors as Record<string, string[]>).flat().join(' ');
   return body?.detail ?? body?.title ?? 'Ocurrió un error inesperado.';
 }
+
+export interface PqrsStats {
+  total: number;
+  pendientes: number;
+  vencidas: number;
+  porVencer: number;
+  respondidas: number;
+  respondidasATiempo: number;
+  porEstado: { status: PqrsStatus; count: number }[];
+  porTipo: { tipo: PqrsType; count: number }[];
+  porMes: { mes: string; count: number }[]; // yyyy-MM
+  proximas: {
+    radicado: string;
+    tipo: PqrsType;
+    status: PqrsStatus;
+    radicada: string;
+    vence: string;
+    diasHabilesRestantes: number;
+    diasHabilesPlazo: number;
+    vencida: boolean;
+  }[];
+}
+
+/**
+ * Ordinal ramp for the state machine (one hue, light → dark = earlier → later).
+ * Validated with the dataviz validator (--ordinal, white surface): all checks pass.
+ * `ink` is the label color for text printed inside a block of that fill.
+ */
+export const STATUS_COLORS: Record<PqrsStatus, { fill: string; ink: string }> = {
+  Radicada: { fill: '#5fbfb6', ink: '#00002a' },
+  EnGestion: { fill: '#00958d', ink: '#ffffff' },
+  Respondida: { fill: '#006b65', ink: '#ffffff' },
+  Cerrada: { fill: '#00413d', ink: '#ffffff' },
+};

@@ -86,6 +86,71 @@ public class PqrsController(AppDbContext db, TimeProvider clock) : ControllerBas
         return new PagedResult<PqrsListItem>(items, total, f.Page, f.PageSize);
     }
 
+    /// <summary>
+    /// Dashboard aggregates. Every number is computed by the database (counts/group-bys);
+    /// only the 5 pending PQRS closest to (but not past) their deadline are materialised.
+    /// </summary>
+    [HttpGet("stats")]
+    public async Task<PqrsStats> Stats([FromQuery] PqrsStatsQuery f, CancellationToken ct)
+    {
+        const int PorVencerDias = 3;
+        const int MaxMeses = 12;
+        var now = Now;
+        var pending = Domain.Pqrs.PendingStatuses;
+        var answered = new[] { PqrsStatus.Respondida, PqrsStatus.Cerrada };
+
+        var q = db.Pqrs.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(f.Cedula)) q = q.Where(p => p.Cedula == f.Cedula);
+        if (f.Desde is { } desde)
+        {
+            var from = desde.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            q = q.Where(p => p.Radicada >= from);
+        }
+
+        var soon = BusinessCalendar.AddBusinessDays(now, PorVencerDias);
+
+        var total = await q.CountAsync(ct);
+        var pendientes = await q.CountAsync(p => pending.Contains(p.Status), ct);
+        var vencidas = await q.CountAsync(p => pending.Contains(p.Status) && p.Vence < now, ct);
+        var porVencer = await q.CountAsync(p => pending.Contains(p.Status) && p.Vence >= now && p.Vence <= soon, ct);
+        var respondidas = await q.CountAsync(p => answered.Contains(p.Status), ct);
+        var aTiempo = await q.CountAsync(p => answered.Contains(p.Status)
+            && p.History.Any(h => h.ToStatus == PqrsStatus.Respondida && h.ChangedAt <= p.Vence), ct);
+
+        var estados = await q.GroupBy(p => p.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
+        var porEstado = Enum.GetValues<PqrsStatus>()
+            .Select(s => new StatusCount(s, estados.FirstOrDefault(e => e.Key == s)?.Count ?? 0)).ToList();
+
+        var porTipo = (await q.GroupBy(p => p.Tipo).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct))
+            .OrderByDescending(t => t.Count).ThenBy(t => t.Key)
+            .Select(t => new TipoCount(t.Key, t.Count)).ToList();
+
+        // Months: from the filter start (or the oldest PQRS) to now, capped at the last 12, zero-filled.
+        var meses = await q.GroupBy(p => new { p.Radicada.Year, p.Radicada.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() }).ToListAsync(ct);
+        var firstMonth = f.Desde is { } d0 ? new DateTime(d0.Year, d0.Month, 1)
+            : meses.Count > 0 ? meses.Min(m => new DateTime(m.Year, m.Month, 1)) : new DateTime(now.Year, now.Month, 1);
+        var lastMonth = new DateTime(now.Year, now.Month, 1);
+        if (firstMonth < lastMonth.AddMonths(-(MaxMeses - 1))) firstMonth = lastMonth.AddMonths(-(MaxMeses - 1));
+        var porMes = new List<MonthCount>();
+        for (var m = firstMonth; m <= lastMonth; m = m.AddMonths(1))
+            porMes.Add(new MonthCount($"{m:yyyy-MM}", meses.FirstOrDefault(x => x.Year == m.Year && x.Month == m.Month)?.Count ?? 0));
+
+        // Not yet overdue, closest deadline first (overdue ones are counted in Vencidas).
+        var proximas = (await q.Where(p => pending.Contains(p.Status) && p.Vence >= now)
+                .OrderBy(p => p.Vence).Take(5)
+                .Select(p => new { p.Radicado, p.Tipo, p.Status, p.Radicada, p.Vence })
+                .ToListAsync(ct))
+            .Select(p => new ProximaAVencer(p.Radicado, p.Tipo, p.Status, p.Radicada, p.Vence,
+                BusinessCalendar.BusinessDaysBetween(now, p.Vence),
+                PqrsTypeCatalog.Get(p.Tipo).DeadlineBusinessDays,
+                Domain.Pqrs.IsOverdueAt(p.Status, p.Vence, now)))
+            .ToList();
+
+        return new PqrsStats(total, pendientes, vencidas, porVencer, respondidas, aTiempo,
+            porEstado, porTipo, porMes, proximas);
+    }
+
     [HttpGet("{radicado}")]
     public async Task<ActionResult<PqrsResponse>> Get(string radicado)
     {

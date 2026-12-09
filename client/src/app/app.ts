@@ -9,11 +9,12 @@ import { AuthStore } from './auth.store';
   template: `
     @if (auth.user(); as u) {
       <header class="topbar">
-        <a routerLink="/pqrs" class="brand">
+        <a routerLink="/inicio" class="brand">
           <img src="brand/logo-on-dark.webp" alt="Autofinanciera" width="182" height="20" />
           <span class="brand-tag">PQRS</span>
         </a>
         <nav>
+          <a routerLink="/inicio" routerLinkActive="active">Inicio</a>
           <a routerLink="/pqrs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Consultar</a>
           <a routerLink="/pqrs/nueva" routerLinkActive="active">Radicar</a>
         </nav>

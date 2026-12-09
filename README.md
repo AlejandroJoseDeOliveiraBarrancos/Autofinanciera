@@ -15,7 +15,7 @@ The API is on http://localhost:8080 (Swagger at `/swagger`). In dev, 500 sample 
 ## Structure
 | Folder | What |
 |---|---|
-| `client/` | Angular SPA – login, list/filter, radicar, detail. Served by nginx in production, `ng serve` in dev |
+| `client/` | Angular SPA – login, dashboard (Inicio), list/filter, radicar, detail. Served by nginx in production, `ng serve` in dev |
 | `service/` | .NET 8 API (`Autofinanciera.Service`) + xUnit tests (`Autofinanciera.Service.Tests`) |
 | `infrastructure/` | `docker-compose.yml` (production-like) and `docker-compose.dev.yml` (hot-reload override) |
 | `docs/` | PRDs and ADRs – start at [docs/README.md](docs/README.md) |
@@ -85,6 +85,7 @@ A PQRS has: Radicado, Tipo, Radicada (timestamp), Descripción, Cédula, Crédit
 |---|---|---|
 | POST | `/api/auth/login` | Stub login (any number → test user) |
 | GET | `/api/pqrs/types` | Type catalog with deadlines |
+| GET | `/api/pqrs/stats` | Dashboard aggregates for a cédula (`cedula, desde`): totals, by state/type/month, next to expire |
 | GET | `/api/pqrs` | Filtered, sorted, paginated list (`radicado, cedula, credito, tipo, status, vencidas, desde, hasta, sort, dir, page, pageSize`) |
 | POST | `/api/pqrs` | Radicar a PQRS |
 | GET | `/api/pqrs/{radicado}` | Detail |

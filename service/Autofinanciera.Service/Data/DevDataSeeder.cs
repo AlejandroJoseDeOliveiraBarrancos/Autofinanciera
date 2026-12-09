@@ -43,7 +43,7 @@ public static class DevDataSeeder
             var at = radicada;
             for (var s = 0; s < steps; s++)
             {
-                at = at.AddDays(rnd.Next(1, 6));
+                at = at.AddDays(rnd.Next(1, 13)); // some steps are slow, so a few answers land after the deadline
                 if (at > now) break;
                 pqrs.TransitionTo(PqrsStateMachine.NextStatus(pqrs.Status)!.Value, "seed", at);
             }

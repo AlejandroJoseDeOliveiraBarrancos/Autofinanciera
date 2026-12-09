@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import {
-  CreatePqrsRequest, PagedResult, Pqrs, PqrsHistory, PqrsListItem, PqrsQuery, PqrsStatus, PqrsTypeInfo,
+  CreatePqrsRequest, PagedResult, PqrsStats, Pqrs, PqrsHistory, PqrsListItem, PqrsQuery, PqrsStatus, PqrsTypeInfo,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,12 @@ export class PqrsService {
       if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v));
     }
     return this.http.get<PagedResult<PqrsListItem>>('/api/pqrs', { params });
+  }
+
+  stats(cedula: string, desde?: string): Observable<PqrsStats> {
+    let params = new HttpParams().set('cedula', cedula);
+    if (desde) params = params.set('desde', desde);
+    return this.http.get<PqrsStats>('/api/pqrs/stats', { params });
   }
 
   get(radicado: string): Observable<Pqrs> {

@@ -53,7 +53,7 @@ export class Login {
     this.auth.login(this.nationalId.value.trim()).subscribe({
       next: (user) => {
         this.store.set(user);
-        this.router.navigate(['/pqrs']);
+        this.router.navigate(['/inicio']);
       },
       error: (err) => { this.loading.set(false); this.error.set(apiErrorMessage(err)); },
     });

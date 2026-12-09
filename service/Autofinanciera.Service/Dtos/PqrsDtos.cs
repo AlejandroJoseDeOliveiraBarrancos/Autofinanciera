@@ -99,3 +99,31 @@ public record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Page, int Pa
 public record PqrsListItem(
     string Radicado, PqrsType Tipo, DateTime Radicada, string Resumen, string Cedula, string Credito,
     PqrsStatus Status, DateTime Vence, bool Vencida);
+
+/// <summary>Scope for the dashboard aggregates.</summary>
+public class PqrsStatsQuery
+{
+    [RegularExpression(@"^\d{1,10}$", ErrorMessage = "La cédula solo admite dígitos (máx. 10).")]
+    public string? Cedula { get; set; }
+
+    /// <summary>Only PQRS radicadas on or after this date. Null = all time.</summary>
+    public DateOnly? Desde { get; set; }
+}
+
+public record StatusCount(PqrsStatus Status, int Count);
+public record TipoCount(PqrsType Tipo, int Count);
+public record MonthCount(string Mes, int Count);
+public record ProximaAVencer(string Radicado, PqrsType Tipo, PqrsStatus Status, DateTime Radicada, DateTime Vence,
+    int DiasHabilesRestantes, int DiasHabilesPlazo, bool Vencida);
+
+public record PqrsStats(
+    int Total,
+    int Pendientes,
+    int Vencidas,
+    int PorVencer,
+    int Respondidas,
+    int RespondidasATiempo,
+    IReadOnlyList<StatusCount> PorEstado,
+    IReadOnlyList<TipoCount> PorTipo,
+    IReadOnlyList<MonthCount> PorMes,
+    IReadOnlyList<ProximaAVencer> Proximas);
