@@ -2,8 +2,9 @@ namespace Autofinanciera.Service.Domain;
 
 /// <summary>
 /// Standard PQRS types (PQRSDF). Response deadlines are in business days and follow
-/// Ley 1755 de 2015 (petición, información, consulta) and the SFC rules for the
-/// financial sector (quejas y reclamos: 15 días hábiles).
+/// Ley 1755 de 2015 art. 14 (petición 15, documentos/información 10, consulta 30) and the
+/// consumer statute (Ley 1480 de 2011) for quejas y reclamos (15). Autofinanciera is supervised by
+/// the Superintendencia de Sociedades. Pending legal validation: see docs/PRD/003-security-and-privacy.md.
 /// </summary>
 public enum PqrsType
 {
